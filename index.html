@@ -31,6 +31,13 @@
     </div>
     
     <input type="email" id="input-email" placeholder="Seu e-mail *" maxlength="60">
+
+    <select id="select-banco" style="width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: 2px solid #2b4c7e; background: #162447; color: white; font-size: 1rem;">
+      <option value="todos">📚 Todos os Bancos de Questões</option>
+      <option value="geral">🔬 Banco Geral (Ciências)</option>
+      <option value="7ef3t">🧪 7º Ano - 3º Trimestre</option>
+      <option value="8ef3t">🧪 8º Ano - 3º Trimestre</option>
+    </select>
     
     <button class="btn btn-primary" onclick="iniciarQuiz()">INICIAR QUIZ</button>
   </div>
@@ -64,7 +71,9 @@
   </div>
 </div>
 
+<script src="js/perguntas.js"></script>
 <script src="js/perguntas7ef3t.js"></script>
+<script src="js/perguntas8ef3t.js"></script>
 <script src="js/script.js"></script>
 </body>
 </html>
