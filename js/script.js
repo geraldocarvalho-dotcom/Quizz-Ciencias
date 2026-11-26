@@ -1,7 +1,15 @@
 // COLE AQUI A URL GERADA NO APPS SCRIPT (terminada em /exec):
-const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbxjClpZTIe6vJFiqt-teayJt6gGWhnvyPcSPDOSo4-FGnGNhvc2G-2_P1k5Dp5dH2zrYA/exec";
+const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbxBfkwUq7kDvB0OV-Llqgt3gILd7L2_WqMcWzJHgx8umheSCUunFgUR0qcau_7Jj0s3Pg/exec";
+
 
 const TEMPO_POR_PERGUNTA = 30;
+
+// Mapeamento dos bancos de questões carregados no index.html
+const BANCOS_QUESTOES = {
+  "geral": typeof PERGUNTAS_GERAL !== "undefined" ? PERGUNTAS_GERAL : [],
+  "7ef3t": typeof PERGUNTAS_7EF3T !== "undefined" ? PERGUNTAS_7EF3T : [],
+  "8ef3t": typeof PERGUNTAS_8EF3T !== "undefined" ? PERGUNTAS_8EF3T : []
+};
 
 let dadosJogador = { nome: "", escola: "", turma: "", idade: "", email: "" };
 let perguntasJogo = [];
@@ -71,6 +79,7 @@ function iniciarQuiz() {
   const turma = document.getElementById("input-turma").value.trim();
   const idade = document.getElementById("input-idade").value.trim();
   const email = document.getElementById("input-email").value.trim();
+  const bancoEscolhido = document.getElementById("select-banco").value;
 
   if (!nome || !escola || !turma || !idade || !email) {
     alert("Por favor, preencha todos os campos antes de começar!");
@@ -85,8 +94,20 @@ function iniciarQuiz() {
     return;
   }
 
+  let listaBase = [];
+  if (bancoEscolhido === "todos") {
+    listaBase = Object.values(BANCOS_QUESTOES).flat();
+  } else {
+    listaBase = BANCOS_QUESTOES[bancoEscolhido] || [];
+  }
+
+  if (listaBase.length === 0) {
+    alert("Nenhuma pergunta encontrada para este banco!");
+    return;
+  }
+
   dadosJogador = { nome: nome, escola: escola, turma: turma, idade: idade, email: email };
-  perguntasJogo = PERGUNTAS.slice().sort(function () { return Math.random() - 0.5; });
+  perguntasJogo = listaBase.slice().sort(function () { return Math.random() - 0.5; });
   indice = 0;
   pontos = 0;
   acertos = 0;
@@ -190,6 +211,7 @@ function carregarPergunta() {
   atualizarSelecaoVisual();
   iniciarCronometro();
 }
+
 function verificarResposta(escolha, botaoClicado) {
   if (bloqueado) return;
   bloqueado = true;
@@ -280,41 +302,45 @@ function enviarParaPlanilha() {
 }
 
 function carregarRanking() {
+  const antigo = document.getElementById("script-ranking");
+  if (antigo) antigo.remove();
+
+  const script = document.createElement("script");
+  script.id = "script-ranking";
+  script.src = URL_APPS_SCRIPT + "?callback=exibirRanking&t=" + Date.now();
+  script.onerror = function () {
+    document.getElementById("lista-ranking").textContent = "Não foi possível carregar o ranking agora.";
+  };
+  document.body.appendChild(script);
+}
+
+function exibirRanking(ranking) {
   const lista = document.getElementById("lista-ranking");
 
-  fetch(URL_APPS_SCRIPT + "?t=" + Date.now())
-    .then(function (res) {
-      return res.json();
-    })
-    .then(function (ranking) {
-      if (!ranking || ranking.length === 0) {
-        lista.textContent = "Nenhuma pontuação registrada ainda.";
-        return;
-      }
+  if (!ranking || ranking.length === 0) {
+    lista.textContent = "Nenhuma pontuação registrada ainda.";
+    return;
+  }
 
-      lista.innerHTML = "";
-      const medalhas = ["🥇", "🥈", "🥉"];
+  lista.innerHTML = "";
+  const medalhas = ["🥇", "🥈", "🥉"];
 
-      ranking.forEach(function (item, index) {
-        const div = document.createElement("div");
-        div.className = "ranking-item";
+  ranking.forEach(function (item, index) {
+    const div = document.createElement("div");
+    div.className = "ranking-item";
 
-        if (item.nome.toLowerCase() === dadosJogador.nome.toLowerCase() && item.pontos === pontos) {
-          div.classList.add("destaque-jogador");
-        }
+    if (item.nome.toLowerCase() === dadosJogador.nome.toLowerCase() && item.pontos === pontos) {
+      div.classList.add("destaque-jogador");
+    }
 
-        const posicao = medalhas[index] || (index + 1) + "º";
-        div.innerHTML =
-          '<span class="ranking-pos">' + posicao + '</span>' +
-          '<span class="ranking-nome">' + item.nome + '</span>' +
-          '<span class="ranking-turma">' + item.turma + '</span>' +
-          '<span class="ranking-pts">' + item.pontos + ' pts</span>';
-        lista.appendChild(div);
-      });
-    })
-    .catch(function () {
-      lista.textContent = "Não foi possível carregar o ranking agora.";
-    });
+    const posicao = medalhas[index] || (index + 1) + "º";
+    div.innerHTML =
+      '<span class="ranking-pos">' + posicao + '</span>' +
+      '<span class="ranking-nome">' + item.nome + '</span>' +
+      '<span class="ranking-turma">' + item.turma + '</span>' +
+      '<span class="ranking-pts">' + item.pontos + ' pts</span>';
+    lista.appendChild(div);
+  });
 }
 
 function gerenciarTeclado(e) {
@@ -331,7 +357,7 @@ function gerenciarTeclado(e) {
     if (e.key === "Enter") {
       e.preventDefault();
       e.stopPropagation();
-      const ordem = ["input-nome", "input-escola", "input-turma", "input-idade", "input-email"];
+      const ordem = ["input-nome", "input-escola", "input-turma", "input-idade", "input-email", "select-banco"];
       const atualId = document.activeElement ? document.activeElement.id : "";
       const pos = ordem.indexOf(atualId);
       if (pos !== -1 && pos < ordem.length - 1) {
@@ -390,5 +416,3 @@ function gerenciarTeclado(e) {
 }
 
 document.addEventListener("keydown", gerenciarTeclado, true);
-
-
