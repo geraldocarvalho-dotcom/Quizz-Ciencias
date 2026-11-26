@@ -8,10 +8,22 @@ body {
   background-color: #141c2d;
   color: #ffffff;
   display: flex;
+  flex-direction: column; /* <-- ESSA LINHA resolve o problema */
   justify-content: center;
   align-items: center;
   min-height: 100vh;
   padding: 15px;
+}
+
+footer {
+  margin-top: 20px;
+  text-align: center;
+}
+
+footer p {
+  color: #94a3b8;
+  font-size: 0.9rem;
+  margin: 0;
 }
 
 .container {
